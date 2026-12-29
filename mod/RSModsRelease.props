@@ -1,0 +1,6 @@
+<Project>
+  <PropertyGroup>
+    <RSModsReleaseRepo>FairlyLittleAlchemist/little-guy-rocksmith</RSModsReleaseRepo>
+    <RSModsReleaseVersion>0.1.0</RSModsReleaseVersion>
+  </PropertyGroup>
+</Project>

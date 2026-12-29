@@ -1,0 +1,10 @@
+Little guy for Rocksmith 2014, by hand
+(The easy way is LittleGuy-Rocksmith-Setup.exe: open it to put him in, open it again to take him out.)
+
+In:   1. Close Rocksmith.
+      2. In the Rocksmith 2014 folder, rename xinput1_3.dll to xinput1_3.before.dll if there is one (that is RSMods).
+      3. Copy xinput1_3.dll and the folder LittleGuy from this zip into the Rocksmith 2014 folder.
+      He also needs RS ASIO (github.com/mdias/rs_asio) in that folder to hear your guitar.
+
+Out:  1. Close Rocksmith.
+      2. Delete xinput1_3.dll and the folder LittleGuy, and rename xinput1_3.before.dll back to xinput1_3.dll.
