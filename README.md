@@ -5,7 +5,7 @@
 ## Put him in
 
 1. Close Rocksmith.
-2. Download **LittleGuy-Rocksmith-Setup.exe** from the [latest release](../../releases/latest), open it and choose **Add him to Rocksmith**.
+2. Download **LittleGuy-Rocksmith-Setup.exe** from the [releases page](../../releases), open it and choose **Add him to Rocksmith**.
 3. Start Rocksmith and play.
 
 Windows may say it does not know this program, because it is not signed: choose *More info*, then *Run anyway*.
