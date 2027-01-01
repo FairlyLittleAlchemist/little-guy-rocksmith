@@ -16,6 +16,7 @@
 #include "song.h"
 #include "strum.h"
 #include "place.h"
+#include "steady.h"
 #include "tuned.h"
 
 using Framework::ModContext;
@@ -685,7 +686,10 @@ namespace {
 		const hand::Tuning tuning = OpenStrings();
 		AcquireSRWLockShared(&g_lock);
 		const Question q = g_question;
+		const bool read = g_song != nullptr;
 		ReleaseSRWLockShared(&g_lock);
+		static steady::Clock clock;
+		const bool playing = clock.runs(SongTime(), now) && read && !q.lesson; // in a song the box only shows what the song asks for
 		box::View view;
 		view.asking = q.at && now - std::max(q.at, q.hitAt) < 3000;
 		view.wanted = q.frets;
@@ -719,16 +723,22 @@ namespace {
 				for (int k = 0; k < 6; ++k) {
 					if (q.frets.fret[k] >= 0 && in(heard, k, q.frets.fret[k])) { got[k] = true; gotAt[k] = now; }
 					const int f = heard.fret[k];
-					if (q.games || f < 0 || in(q.frets, k, f)) continue; // a bent string is not an extra note
+					if (playing || q.games || f < 0 || in(q.frets, k, f)) continue; // a bent string is not an extra note
 					if (extra[k].fret != f || now - extra[k].last > 100) extra[k] = { f, now, now };
 					extra[k].last = now;
 				}
 			}
+			static steady::Repeat repeat;
+			steady::Look look;
+			std::copy(got, got + 6, look.got);
+			look.hit = hit;
+			look = repeat.show(q.frets, q.number, look, q.since, now, playing);
+			if (playing) view.alpha = steady::fade(now - std::max(q.at, q.hitAt), 3000);
 			std::string missing;
 			for (int k = 0; k < 6; ++k) {
-				view.got[k] = q.frets.fret[k] >= 0 && (hit || got[k]);
+				view.got[k] = q.frets.fret[k] >= 0 && (look.hit || look.got[k]);
 				if (q.frets.fret[k] >= 0 && !view.got[k]) missing += (missing.empty() ? "" : " ") + OpenName(tuning, k);
-				view.extra[k] = !hit && extra[k].fret >= 0 && extra[k].last - extra[k].since >= 80 && now - extra[k].last < 200;
+				view.extra[k] = !playing && !hit && extra[k].fret >= 0 && extra[k].last - extra[k].since >= 80 && now - extra[k].last < 200;
 				if (view.extra[k]) view.heard.fret[k] = extra[k].fret;
 			}
 			view.fingers = q.named && std::any_of(q.chord.finger, q.chord.finger + 6, [](int8_t f) { return f > 0; });
@@ -737,28 +747,28 @@ namespace {
 			for (int n : q.notes) if (n) { ++strings; note = n; }
 			view.title = q.named && !q.chord.name.empty() ? q.chord.name : strings == 1 ? NoteName(note) : "Chord";
 			// The words follow the verdict that counts, not the dots.
-			const bool tried = !q.games && now - q.since > 150 && std::any_of(got, got + 6, [](bool g) { return g; });
-			view.mood = hit ? 1 : tried ? 2 : 0;
-			view.state = hit ? "Hit" : !tried ? "" : missing.empty() ? (q.lesson ? "Let it ring" : "Strum again") : "Missing " + missing;
+			const bool tried = !q.games && (now - q.since > 150 || look.hit) && std::any_of(look.got, look.got + 6, [](bool g) { return g; });
+			view.mood = look.hit ? 1 : tried ? 2 : 0;
+			view.state = look.hit ? "Hit" : !tried ? "" : missing.empty() ? (q.lesson ? "Let it ring" : "Strum again") : "Missing " + missing;
 			shownAt = 0;
 		}
 		else {
-			if (!ringing.empty()) {
+			if (!ringing.empty() && !playing) {
 				hand::Position song;
 				const bool known = SongHand(SongTime(), song, &ringing);
 				shown = hand::Position();
 				if (place::on(ringing, tuning, known ? &song : nullptr, shown)) shownAt = now;
 			}
-			else if (!shownAt || now - shownAt > 1500) {
+			else if (playing || !shownAt || now - shownAt > 1500) {
 				const DWORD moved = g_movedAt.load();
 				if (!moved || now - moved > 5000) return;
 				shown = hand::Position();
-				view.state = "Chord box position";
+				view.title = "Chord box position";
+				shownAt = 0;
 			}
 			view.heard = shown;
-			view.title = "Heard";
 			for (int k = 0; k < 6; ++k)
-				if (shown.fret[k] >= 0) view.state += NoteName(tuning.open[k] + shown.fret[k]) + " ";
+				if (shown.fret[k] >= 0) view.title += NoteName(tuning.open[k] + shown.fret[k]) + " ";
 		}
 		static std::string names[6];
 		for (int k = 0; k < 6; ++k) { // the song's own strings, so drop D says D
@@ -787,7 +797,7 @@ SettingDefs LittleGuyMod::Settings() const {
 			"Higher is more accurate but slower to react. Too high and you will miss fast parts.")
 			.WithVisibleWhen(kEnabled),
 		SettingDef::Toggle(kOverlay, kOverlay, "Show chord box", "Toggle Switches", "Toggle Switches", "on")
-			.Hint("Hollow dot: note to play. Filled dot: note detected. X: extra note.")
+			.Hint("Hollow dot: note to play. Filled dot: note detected. X: extra note, in lessons.")
 			.WithVisibleWhen(kEnabled),
 		SettingDef::EnumChoice(kSize, "Toggle Switches", kSize, "Chord box size", "medium",
 			{ "small", "medium", "large" }, "Toggle Switches", "Size of the chord box on screen.")

@@ -16,6 +16,7 @@ struct View {
 	bool fingers = false;             // write fingers in the dots instead of frets
 	int finger[6] = {};               // 0 = thumb, 1 .. 4, -1 = not known
 	std::string title, state;
+	float alpha = 1;                  // the whole box, for fading out
 	int mood = 0;                     // 0 plain, 1 it passes, 2 something is missing
 	const char* names[6] = { "E", "A", "D", "G", "B", "e" };
 };
@@ -42,6 +43,7 @@ inline void Draw(ImDrawList* draw, ImVec2 at, float s, ImFont* font, const View&
 		draw->AddText(font, size * s, ImVec2(std::floor(at.x + x * s), std::floor(at.y + y * s)), color, t.c_str());
 	};
 
+	const int first = draw->VtxBuffer.Size;
 	draw->AddRectFilled(at, ImVec2(at.x + kWide * s, at.y + kTall * s), IM_COL32(0, 0, 0, 185));
 	left(12, 6, 20, ink, v.title);
 	{ // what happens, on the right of the same line
@@ -98,5 +100,6 @@ inline void Draw(ImDrawList* draw, ImVec2 at, float s, ImFont* font, const View&
 			}
 		}
 	}
+	if (v.alpha < 1) for (int i = first; i < draw->VtxBuffer.Size; ++i) draw->VtxBuffer[i].col = fade(draw->VtxBuffer[i].col, v.alpha);
 }
 }

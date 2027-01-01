@@ -30,7 +30,7 @@ To uninstall, close the game and run the setup again. It puts your original file
 - Follows the tuning of the song.
 - Boosts a quiet input for its own detection. Your calibration isn't changed.
 
-In the chord box, a hollow dot is a note to play, a filled dot is a note it heard, and an X is an extra note. Notes the song doesn't have are drawn near where the song has your hand.
+In the chord box, a hollow dot is a note to play, a filled dot is a note it heard, and an X is an extra note. During a song the box only shows the chord the song asks for, without the X marks, and it goes away when there are no chords.
 
 ## Settings
 

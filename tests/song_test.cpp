@@ -6,6 +6,7 @@
 #include "../mod/strum.h"
 #include "../mod/tuned.h"
 #include "../mod/place.h"
+#include "../mod/steady.h"
 int bad = 0; void check(const char* what, bool ok) { bad += !ok; std::printf("%s %s\n", ok ? "ok " : "BAD", what); }
 struct Memory { // blocks of bytes at made-up addresses
     std::map<uint32_t, std::vector<uint8_t>> blocks;
@@ -69,6 +70,11 @@ int main() {
       song::Song o; song::Read(m, kChart, o); const song::Note* a = o.around(9.95f); check("the hand just before a chord is at that chord, the full one", a && a->time == 10 && a->chord == 0); check("nothing around: no hand", !o.around(100)); int h[6]; check("a note still ringing stays on its string when the next one is near", o.hand({55}, t.open, 12.4f, h) && h[2] == 5); check("the low chord is found by its sound", o.hand({41, 48, 53, 57, 60, 65}, t.open, 20.5f, h) && h[0] == 1 && h[3] == 2); }
     { song::Song g; g.notes = {{10, 10, 0, -1, {-1, -1, 14, 14, 13, 12}}, {30, 30, 0, -1, {0, -1, -1, -1, -1, -1}}}; const hand::Tuning t; int h[6]; const auto at = [&](int note, float time) { hand::Position s, p; if (!g.hand({note}, t.open, time, h)) return -1; std::copy(h, h + 6, s.fret); return place::on({note}, t, &s, p) ? p.fret[4] : -1; };
       check("in a gap the hand stays where the song had it", at(71, 19) == 12); check("an open string does not pull it down the neck", at(71, 31) == 12); check("and long after the last note too", at(71, 90) == 12); g.notes.clear(); check("an empty song says nothing", !g.hand({71}, t.open, 5, h)); }
+    { steady::Clock c; c.runs(5, 1000); check("the song plays", c.runs(5.1f, 1100) && c.runs(5.1f, 1500)); check("paused, or in the menu", !c.runs(5.1f, 1700)); check("and on again", c.runs(5.2f, 1800));
+      hand::Position a, b; a.fret[0] = 3; b.fret[0] = 5; steady::Look yes, no; yes.hit = yes.got[0] = true; steady::Repeat r; r.show(a, 1, no, 1000, 1000, true); check("a hit is shown", r.show(a, 1, yes, 1000, 1050, true).hit); r.show(a, 1, yes, 1000, 1500, true);
+      check("the same chord again does not blink", r.show(a, 2, no, 1510, 1510, true).hit && r.show(a, 2, no, 1510, 1600, true).hit); check("but a missed one shows", !r.show(a, 2, no, 1510, 1720, true).hit); check("another chord starts empty", r.show(a, 2, yes, 1510, 1800, true).hit && !r.show(b, 3, no, 1810, 1810, true).hit);
+      r.show(b, 3, yes, 1810, 1900, true); check("after a break it starts empty too", !r.show(b, 4, no, 9000, 9000, true).hit); r.show(b, 4, yes, 9000, 9100, false); check("and outside a song", !r.show(b, 5, no, 9110, 9110, false).hit);
+      check("it fades out at the end", steady::fade(1000, 3000) == 1 && steady::fade(2800, 3000) == 0.5f && steady::fade(3000, 3000) == 0); }
     { using O = tuned::Offsets; const O std{}, eb = {-1, -1, -1, -1, -1, -1}, drop = {-2, 0, 0, 0, 0, 0}; const std::optional<O> no; tuned::Guitar g;
       check("nothing known: standard", !g.look(no, no, 0) && g.now == std); check("the tuner says Eb", g.look(eb, no, 0) && g.now == eb); check("the song agrees", !g.look(no, eb, 7) && g.now == eb);
       check("back in the menu it stays", !g.look(no, no, 0) && g.now == eb); check("a new tuner beats the last song still in memory", g.look(drop, eb, 7) && g.now == drop); check("and stays so until the new song is there", !g.look(no, eb, 7) && g.now == drop);
