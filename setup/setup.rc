@@ -5,8 +5,8 @@
 3 RCDATA "../out/mods.manifest.json"
 1 24 "setup.manifest"
 1 VERSIONINFO
-FILEVERSION 0,2,1,0
-PRODUCTVERSION 0,2,1,0
+FILEVERSION 0,2,2,0
+PRODUCTVERSION 0,2,2,0
 BEGIN
   BLOCK "StringFileInfo"
   BEGIN
@@ -14,8 +14,8 @@ BEGIN
     BEGIN
       VALUE "FileDescription", "Little guy for Rocksmith 2014"
       VALUE "ProductName", "Little guy"
-      VALUE "FileVersion", "0.2.1"
-      VALUE "ProductVersion", "0.2.1"
+      VALUE "FileVersion", "0.2.2"
+      VALUE "ProductVersion", "0.2.2"
       VALUE "OriginalFilename", "LittleGuy-Rocksmith-Setup.exe"
     END
   END

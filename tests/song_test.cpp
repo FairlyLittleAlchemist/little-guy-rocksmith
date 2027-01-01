@@ -6,7 +6,6 @@
 #include "../mod/strum.h"
 #include "../mod/tuned.h"
 #include "../mod/place.h"
-#include "app/fingers.h"
 int bad = 0; void check(const char* what, bool ok) { bad += !ok; std::printf("%s %s\n", ok ? "ok " : "BAD", what); }
 struct Memory { // blocks of bytes at made-up addresses
     std::map<uint32_t, std::vector<uint8_t>> blocks;
@@ -68,9 +67,8 @@ int main() {
       check("a chord up the neck", place::on({50, 57, 60, 64}, t, &am, p) && is({-1, 5, 7, 5, 5, -1})); check("a wrong finger is drawn next to the right ones", place::on({50, 57, 61, 64}, t, &am, p) && is({-1, 5, 7, 6, 5, -1}));
       check("the chord a fret lower stays on its strings", place::on({43, 50}, t, &ab, p) && is({3, 5, -1, -1, -1, -1})); check("too many notes, or too low: no place", !place::on({40, 45, 50, 55, 59, 64, 67}, t, nullptr, p) && !place::on({30}, t, nullptr, p) && !place::on({}, t, nullptr, p));
       song::Song o; song::Read(m, kChart, o); const song::Note* a = o.around(9.95f); check("the hand just before a chord is at that chord, the full one", a && a->time == 10 && a->chord == 0); check("nothing around: no hand", !o.around(100)); int h[6]; check("a note still ringing stays on its string when the next one is near", o.hand({55}, t.open, 12.4f, h) && h[2] == 5); check("the low chord is found by its sound", o.hand({41, 48, 53, 57, 60, 65}, t.open, 20.5f, h) && h[0] == 1 && h[3] == 2); }
-    { fingers::Hand h; const auto is = [&](std::vector<int> n, double at, const fingers::Frets& open, fingers::Frets want) { const auto s = h.next(n, at, false, open); return s.found && s.fret == want; }; fingers::Frets eb = fingers::kStandard, drop = eb; for (int& o : eb) --o; drop[0] -= 2;
-      check("no song: open Am is open Am", is({45, 52, 57, 60, 64}, 0, fingers::kStandard, {-1, 0, 2, 2, 1, 0})); check("and a note near the hand stays near it", is({57, 64, 69, 72, 76}, 9, fingers::kStandard, {-1, 12, 14, 14, 13, 12}) && is({71}, 9.5, fingers::kStandard, {-1, -1, -1, -1, 12, -1}));
-      check("the same shape when tuned to Eb", is({44, 51, 56, 59, 63}, 20, eb, {-1, 0, 2, 2, 1, 0})); check("the low D of drop D is the open string", is({38}, 30, drop, {0, -1, -1, -1, -1, -1})); check("a note no string has: nothing drawn", !h.next({30}, 40, false).found); }
+    { song::Song g; g.notes = {{10, 10, 0, -1, {-1, -1, 14, 14, 13, 12}}, {30, 30, 0, -1, {0, -1, -1, -1, -1, -1}}}; const hand::Tuning t; int h[6]; const auto at = [&](int note, float time) { hand::Position s, p; if (!g.hand({note}, t.open, time, h)) return -1; std::copy(h, h + 6, s.fret); return place::on({note}, t, &s, p) ? p.fret[4] : -1; };
+      check("in a gap the hand stays where the song had it", at(71, 19) == 12); check("an open string does not pull it down the neck", at(71, 31) == 12); check("and long after the last note too", at(71, 90) == 12); g.notes.clear(); check("an empty song says nothing", !g.hand({71}, t.open, 5, h)); }
     { using O = tuned::Offsets; const O std{}, eb = {-1, -1, -1, -1, -1, -1}, drop = {-2, 0, 0, 0, 0, 0}; const std::optional<O> no; tuned::Guitar g;
       check("nothing known: standard", !g.look(no, no, 0) && g.now == std); check("the tuner says Eb", g.look(eb, no, 0) && g.now == eb); check("the song agrees", !g.look(no, eb, 7) && g.now == eb);
       check("back in the menu it stays", !g.look(no, no, 0) && g.now == eb); check("a new tuner beats the last song still in memory", g.look(drop, eb, 7) && g.now == drop); check("and stays so until the new song is there", !g.look(no, eb, 7) && g.now == drop);

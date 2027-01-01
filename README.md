@@ -30,7 +30,7 @@ To uninstall, close the game and run the setup again. It puts your original file
 - Follows the tuning of the song.
 - Boosts a quiet input for its own detection. Your calibration isn't changed.
 
-In the chord box, a hollow dot is a note to play, a filled dot is a note it heard, and an X is an extra note. When you play something the song doesn't have nearby, like in the menus, the box guesses where your hand is.
+In the chord box, a hollow dot is a note to play, a filled dot is a note it heard, and an X is an extra note. Notes the song doesn't have are drawn near where the song has your hand.
 
 ## Settings
 
@@ -61,6 +61,6 @@ You need git and Visual Studio 2022 or newer with C++ for x64 and x86. Run `.\bu
 
 ## Credits
 
-Uses RSMods, RS ASIO, RocksmithAudioBridge, JIT-MPE, GuitarSet, Guitar-TECHS, chords-db and DadaGP. Details are in [THIRD_PARTY.md](THIRD_PARTY.md). MIT license.
+Uses RSMods, RS ASIO, RocksmithAudioBridge, JIT-MPE, GuitarSet and Guitar-TECHS. Details are in [THIRD_PARTY.md](THIRD_PARTY.md). MIT license.
 
 Fan project, not affiliated with Ubisoft.

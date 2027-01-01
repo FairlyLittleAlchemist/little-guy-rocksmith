@@ -11,7 +11,6 @@
 #include "SongTuning.hpp"
 #include "box.h"
 #include "chords.h"
-#include "fingers.h"
 #include "hand.h"
 #include "shared.h"
 #include "song.h"
@@ -46,7 +45,7 @@ namespace {
 
 	std::atomic<bool> g_active{ false }, g_useOurs{ true }, g_overlay{ true }, g_stop{ false };
 	std::atomic<bool> g_record{ false };
-	std::atomic<int> g_across{ 100 }, g_down{ 50 }; // where the box is, in percent of the screen
+	std::atomic<int> g_across{ 100 }, g_down{ 0 }; // where the box is, in percent of the screen
 	std::atomic<DWORD> g_movedAt{ 0 };              // when that was last changed, to show it for a moment
 	std::atomic<float> g_size{ 1.0f };
 	std::atomic<uint32_t> g_wait{ 1 }; // how long he may listen on before he answers
@@ -698,10 +697,6 @@ namespace {
 		}
 		static hand::Position shown;
 		static DWORD shownAt = 0;
-		static std::vector<int> last; // what rang at the last look, and since when
-		static DWORD changedAt = 0;
-		static bool silent = true;
-		if (ringing.empty() || view.asking) { last.clear(); silent = true; }
 		if (view.asking) {
 			// A new question starts with an empty box. A string that was right stays right until the next one.
 			static unsigned number = 0;
@@ -750,22 +745,9 @@ namespace {
 		else {
 			if (!ringing.empty()) {
 				hand::Position song;
-				if (ringing != last) { last = ringing; changedAt = now; }
-				if (SongHand(SongTime(), song, &ringing)) { // the song knows where the hand is
-					silent = true;
-					shown = hand::Position();
-					if (place::on(ringing, tuning, &song, shown)) shownAt = now;
-				}
-				else if (now - changedAt >= 50) { // it doesn't: the most likely place, once a strum has settled
-					static fingers::Hand likely;
-					fingers::Frets open;
-					std::copy(tuning.open, tuning.open + 6, open.begin());
-					const fingers::Shape s = likely.next(ringing, GetTickCount64() / 1000.0, !silent, open);
-					silent = false;
-					shown = hand::Position();
-					if (s.found) { std::copy(s.fret.begin(), s.fret.end(), shown.fret); shownAt = now; }
-					else if (place::on(ringing, tuning, nullptr, shown)) shownAt = now;
-				}
+				const bool known = SongHand(SongTime(), song, &ringing);
+				shown = hand::Position();
+				if (place::on(ringing, tuning, known ? &song : nullptr, shown)) shownAt = now;
 			}
 			else if (!shownAt || now - shownAt > 1500) {
 				const DWORD moved = g_movedAt.load();
@@ -813,7 +795,7 @@ SettingDefs LittleGuyMod::Settings() const {
 		SettingDef::Numeric(kAcross, "Mod Settings", kAcross, "Chord box horizontal position", "100", 0, 100, std::nullopt,
 			"Toggle Switches", "0 = left, 100 = right.")
 			.WithVisibleWhen(kEnabled),
-		SettingDef::Numeric(kDown, "Mod Settings", kDown, "Chord box vertical position", "50", 0, 100, std::nullopt,
+		SettingDef::Numeric(kDown, "Mod Settings", kDown, "Chord box vertical position", "0", 0, 100, std::nullopt,
 			"Toggle Switches", "0 = top, 100 = bottom. The box shows up for a few seconds in game when you change this.")
 			.WithVisibleWhen(kEnabled),
 		SettingDef::Toggle(kRecord, kRecord, "Record for debugging", "Toggle Switches", "Toggle Switches", "off")

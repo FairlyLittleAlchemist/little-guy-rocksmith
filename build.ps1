@@ -18,7 +18,7 @@ Get-Code 'https://github.com/Lovrom8/RSMods.git' 'ea6ccb36f5aea5f61e40bd63bbac7d
 
 # The game part: RSMods with this mod in it (32-bit).
 $mod = Join-Path $RSMods 'DLL\ExternalMods\LittleGuy'; New-Item -ItemType Directory -Force $mod | Out-Null
-Copy-Item (Join-Path $here 'mod\*'), (Join-Path $LittleGuy 'app\chords.h'), (Join-Path $LittleGuy 'app\fingers.h'), (Join-Path $LittleGuy 'app\finger-table.h') $mod -Force
+Copy-Item (Join-Path $here 'mod\*'), (Join-Path $LittleGuy 'app\chords.h') $mod -Force
 $toolset = 'v' + ((Get-ChildItem "$vs\VC\Tools\MSVC" | Sort-Object { [version]$_.Name } | Select-Object -Last 1).Name -replace '^(\d\d)\.(\d).*', '$1$2')
 & "$vs\MSBuild\Current\Bin\MSBuild.exe" "$RSMods\DLL\DLL.vcxproj" /m /nologo /v:m /p:Configuration=Release /p:Platform=Win32 "/p:PlatformToolset=$toolset" "/p:SolutionDir=$RSMods\" /p:PostBuildEventUseInBuild=false
 if ($LASTEXITCODE) { throw 'the mod did not build' }
@@ -39,6 +39,6 @@ Invoke-Vc "$cl tests\song_test.cpp /Feout\song_test.exe && out\song_test.exe"
 
 # The same files as a zip, for people who like to do it by hand.
 $zip = Join-Path $out 'zip'; Remove-Item $zip -Recurse -Force -ErrorAction SilentlyContinue; New-Item -ItemType Directory "$zip\LittleGuy" | Out-Null
-Copy-Item "$out\xinput1_3.dll" $zip; Copy-Item "$out\LittleGuy-Rocksmith-Setup.exe" "$zip\LittleGuy\LittleGuy.exe"; Copy-Item "$out\mods.manifest.json" $zip; Copy-Item "$here\mod\BY-HAND.txt", "$here\THIRD_PARTY.md", "$LittleGuy\app\LICENSE-chords-db.txt", "$LittleGuy\app\LICENSE-DadaGP.txt" $zip
+Copy-Item "$out\xinput1_3.dll" $zip; Copy-Item "$out\LittleGuy-Rocksmith-Setup.exe" "$zip\LittleGuy\LittleGuy.exe"; Copy-Item "$out\mods.manifest.json" $zip; Copy-Item "$here\mod\BY-HAND.txt", "$here\THIRD_PARTY.md" $zip
 Compress-Archive "$zip\*" "$out\LittleGuy-Rocksmith-by-hand.zip" -Force
 Get-ChildItem $out -File | Where-Object Name -match '^LittleGuy.*(exe|zip)$|xinput' | Select-Object Name, Length

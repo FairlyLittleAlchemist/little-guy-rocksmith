@@ -45,11 +45,18 @@ struct Song {
 	}
 
 	// Where the song plays these sounding notes (MIDI): first the one note or chord that has most of them, then the rest one by one,
-	// always the nearest in time. Strings it says nothing about keep the hand of around().
+	// always the nearest in time. Strings it says nothing about keep the hand of around(). In a gap the hand is where the song had it last
+	// or wants it next, and open strings say nothing about it: then the nearest note that is held down does.
 	bool hand(const std::vector<int>& sounding, const int (&open)[6], float time, int (&out)[6]) const {
 		const Note* close = around(time);
+		if (!close) close = around(time, 1e6f);
 		std::fill(out, out + 6, -1);
 		if (close) std::copy(close->fret, close->fret + 6, out);
+		if (close && *std::max_element(out, out + 6) <= 0) {
+			const Note* held = nullptr;
+			for (const Note& n : notes) if (*std::max_element(n.fret, n.fret + 6) > 0 && (!held || std::abs(n.time - time) < std::abs(held->time - time))) held = &n;
+			for (int k = 0; held && k < 6; ++k) if (out[k] < 0) out[k] = held->fret[k];
+		}
 		bool done[128] = {}, fixed[6] = {}, any = close != nullptr;
 		for (int round = 0; round < 6; ++round) {
 			const Note* best = nullptr; float most = 0;
