@@ -4,6 +4,9 @@
 // from: for a note that is played, a note that is not, one that hides in the overtones of a lower one, one beside a played one, and so
 // on. So any hand position can be asked "how likely would he have answered this if that was played?", and one search finds the best
 // position near a given one. That position is the drawing, and a wanted chord passes when it is part of it: one answer for both.
+//
+// He is surer of a note when he was told that the game asks for it, also when it is not played. That is why the numbers were measured
+// separately for what he was told, with as many wrong questions as right ones, and for every way of waiting.
 #pragma once
 #include <algorithm>
 #include <cmath>
@@ -23,12 +26,13 @@ inline int kind(int n, const bool* on) { // what a note is to the notes that are
 
 class Listener {
 public:
-    explicit Listener(const float* sure, const Tuning& tuning = {}) : open_(tuning) { for (int i = 0; i < kNotes; ++i) bin_[i] = bin(sure[i]); }
+    // wait: 0 .. 4, how long he may listen on. told: the notes he knew were asked for, or none.
+    explicit Listener(const float* sure, const Tuning& tuning = {}, int wait = 2, const bool* told = nullptr) : open_(tuning) { for (int i = 0; i < kNotes; ++i) row_[i] = kTable[std::clamp(wait, 0, kWaits - 1)] + (told ? told[i] ? 144 : 72 : 0), bin_[i] = bin(sure[i]); }
     // log of: how likely are his answers if this is played
     float fits(const Position& p) const {
         bool on[kNotes] = {};
         for (int k = 0; k < kStrings; ++k) if (p.fret[k] >= 0) { const int n = open_.open[k] + p.fret[k] - 21; if (n >= 0 && n < kNotes) on[n] = true; }
-        float sum = 0; for (int n = 0; n < kNotes; ++n) sum += kTable[kind(n, on)][bin_[n]];
+        float sum = 0; for (int n = 0; n < kNotes; ++n) sum += row_[n][kind(n, on)][bin_[n]];
         return sum;
     }
     // The best position, starting from `from` and preferring to stay near it.
@@ -56,7 +60,7 @@ private:
         cost += kMove * choices;
         return cost + (b - a > 3 && b ? 1.5f * (b - a - 3) : 0);
     }
-    int bin_[kNotes]; Tuning open_;
+    const float (*row_[kNotes])[kBins]; int bin_[kNotes]; Tuning open_;
 };
 // Are the wanted notes in this position? By pitch, because the same note can sit on two strings.
 inline bool holds(const Position& p, const Position& wanted, const Tuning& t = {}) {

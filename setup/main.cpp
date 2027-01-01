@@ -1,5 +1,5 @@
 // The setup for Little guy in Rocksmith 2014, and the listener that runs beside the game. One file.
-//   (no words)            a window: add him, or take him out
+//   (no words)            a window: install or uninstall
 //   --add FOLDER          the same without a window      --remove FOLDER
 //   --listen PID          started by the mod inside the game (listen.h)
 #include <windows.h>
@@ -26,18 +26,18 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
 
     std::filesystem::path game = rocksmith::find();
     if (game.empty()) {
-        wchar_t file[2048] = L""; OPENFILENAMEW o{sizeof o}; o.lpstrFilter = L"Rocksmith2014.exe\0Rocksmith2014.exe\0"; o.lpstrFile = file; o.nMaxFile = 2048; o.lpstrTitle = L"Where is Rocksmith2014.exe?"; o.Flags = OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR;
+        wchar_t file[2048] = L""; OPENFILENAMEW o{sizeof o}; o.lpstrFilter = L"Rocksmith2014.exe\0Rocksmith2014.exe\0"; o.lpstrFile = file; o.nMaxFile = 2048; o.lpstrTitle = L"Select Rocksmith2014.exe"; o.Flags = OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR;
         if (!GetOpenFileNameW(&o)) return 1;
         game = std::filesystem::path(file).parent_path();
     }
-    const bool in = rocksmith::installed(game); const std::wstring text = L"Your game: " + game.wstring();
-    const TASKDIALOG_BUTTON add[] = {{100, L"Add him to Rocksmith"}}, both[] = {{101, L"Take him out\nYour game folder goes back to how it was."}, {100, L"Update him\nPuts this version in."}};
-    TASKDIALOGCONFIG c{sizeof c}; c.dwFlags = TDF_USE_COMMAND_LINKS | TDF_ALLOW_DIALOG_CANCELLATION; c.dwCommonButtons = TDCBF_CANCEL_BUTTON; c.pszWindowTitle = kTitle; c.pszMainInstruction = in ? L"Little guy is in your game." : L"Put Little guy into Rocksmith?";
+    const bool in = rocksmith::installed(game); const std::wstring text = L"Game folder: " + game.wstring();
+    const TASKDIALOG_BUTTON add[] = {{100, L"Install"}}, both[] = {{101, L"Uninstall\nRestores your original files."}, {100, L"Update\nInstalls this version over the one you have."}};
+    TASKDIALOGCONFIG c{sizeof c}; c.dwFlags = TDF_USE_COMMAND_LINKS | TDF_ALLOW_DIALOG_CANCELLATION; c.dwCommonButtons = TDCBF_CANCEL_BUTTON; c.pszWindowTitle = kTitle; c.pszMainInstruction = in ? L"Little guy is already installed" : L"Install Little guy?";
     c.pszContent = text.c_str(); c.cButtons = in ? 2 : 1; c.pButtons = in ? both : add; int pressed = 0; if (FAILED(TaskDialogIndirect(&c, &pressed, nullptr, nullptr)) || pressed < 100) return 1;
     const auto wrong = pressed == 100 ? rocksmith::putIn(game) : rocksmith::takeOut(game);
-    if (!wrong.empty()) { tell(L"That did not work.", wrong, TD_WARNING_ICON); return 1; }
-    if (pressed == 101) tell(L"He is out.", L"The game folder is as it was before.", TD_INFORMATION_ICON);
-    else if (rocksmith::hasAsio(game)) tell(L"He is in!", L"Start Rocksmith and play. F9 in the game opens his settings.", TD_INFORMATION_ICON);
-    else tell(L"He is in, but he cannot hear you yet.", L"He gets your guitar from RS ASIO, and that is not in the game folder. You find it at github.com/mdias/rs_asio.", TD_WARNING_ICON);
+    if (!wrong.empty()) { tell(in && pressed == 101 ? L"Uninstall failed" : L"Install failed", wrong, TD_WARNING_ICON); return 1; }
+    if (pressed == 101) tell(L"Uninstalled", L"Your original files have been restored.", TD_INFORMATION_ICON);
+    else if (rocksmith::hasAsio(game)) tell(L"Installed", L"Start Rocksmith and play. To change settings, open RSMods and look under Mods.", TD_INFORMATION_ICON);
+    else tell(L"Installed, but RS ASIO is missing", L"Little guy gets the guitar signal from RS ASIO, and it isn't in your game folder. Get it from github.com/mdias/rs_asio.", TD_WARNING_ICON);
     return 0;
 }

@@ -20,7 +20,7 @@ int main() {
     };
     int bad = 0;
     for (const auto& t : all) {
-        float sure[hand::kNotes]; for (float& s : sure) s = -9; for (int n : t.heard) sure[n - 21] = 4;
+        float sure[hand::kNotes]; for (float& s : sure) s = -9; for (int n : t.heard) sure[n - 21] = 5; // what he gives a played note on real recordings (median 5 to 6)
         const auto p = hand::Listener(sure, t.tuning).best(t.wanted); std::string s; for (int f : p.fret) s += (s.empty() ? "" : " ") + (f < 0 ? std::string("x") : std::to_string(f));
         const bool passes = hand::holds(p, t.wanted, t.tuning), ok = passes == t.passes && (!*t.drawn || s == t.drawn); bad += !ok; std::printf("%s %-36s drawn %-14s passes %d\n", ok ? "ok " : "BAD", t.name, s.c_str(), passes);
     }

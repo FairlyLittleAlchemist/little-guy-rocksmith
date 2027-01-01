@@ -1,54 +1,66 @@
 # Little guy for Rocksmith 2014
 
-[Little guy](https://github.com/FairlyLittleAlchemist/little-guy) listens to your guitar while you play Rocksmith and shows what he hears next to what the game wants, on the same strings and frets. If you like, he can judge your notes instead of the game.
+A mod that replaces Rocksmith's chord detection. It listens to your guitar with a small neural network ([Little guy](https://github.com/FairlyLittleAlchemist/little-guy)), decides if you hit the chord, and shows which notes it heard.
 
-## Put him in
+<img src="setup/chord-box.png" width="440" alt="The chord box: a chord that was hit, and one with a wrong note on the G string">
+
+## Requirements
+
+- Rocksmith 2014 Remastered on Windows, version from September 2022
+- [RS ASIO](https://github.com/mdias/rs_asio) and an audio interface. A Real Tone Cable without RS ASIO won't work.
+- [Visual C++ runtime, x86](https://aka.ms/vs/17/release/vc_redist.x86.exe). You probably have it already.
+
+## Install
 
 1. Close Rocksmith.
-2. Download **LittleGuy-Rocksmith-Setup.exe** from the [releases page](../../releases), open it and choose **Add him to Rocksmith**.
-3. Start Rocksmith and play.
+2. Download `LittleGuy-Rocksmith-Setup.exe` from [Releases](../../releases) and run it.
+3. Start the game.
 
-Windows may say it does not know this program, because it is not signed: choose *More info*, then *Run anyway*.
+The exe isn't signed, so Windows may show a warning. Click *More info*, then *Run anyway*.
 
-## Take him out
+To uninstall, close the game and run the setup again. It puts your original files back.
 
-Close Rocksmith, open the setup again and choose **Take him out**. The game folder goes back to how it was, including RSMods if you had it.
+**If you already use RSMods:** this installs its own build of RSMods 2.1 with Little guy included. Your current version is backed up and restored when you uninstall.
 
-## You need
+## What it does
 
-- Rocksmith 2014 Remastered on Windows, the September 2022 version
-- [RS ASIO](https://github.com/mdias/rs_asio) in the game folder, and an audio interface. He gets your guitar from there, so a Real Tone Cable without RS ASIO does not work.
-- the [Microsoft Visual C++ runtime, x86](https://aka.ms/vs/17/release/vc_redist.x86.exe). Most gaming PCs already have it.
+- Checks chords in songs and chord lessons. Single notes, slides, bends, hammer-ons and harmonics are still checked by the game.
+- In chord lessons, a chord counts if either the game or Little guy hears it.
+- One strum counts for one chord. If the song repeats a chord, you have to strum again.
+- Follows the tuning of the song.
+- Boosts a quiet input for its own detection. Your calibration isn't changed.
 
-If you already use RSMods: this puts in a build of RSMods that has Little guy in it, and keeps yours safe for when you take him out.
+In the chord box, a hollow dot is a note to play, a filled dot is a note it heard, and an X is an extra note.
 
-## In the game
+## Settings
 
-**F9** opens the settings. At first the game judges your notes as always and he only shows what he hears. Set *who judges notes* to *Little guy* to let his answer count.
+Open `RSMods.exe` (2.0 or newer) and look for Little guy under *Mods*. You can switch chord checking back to the game, change the detection delay, and move, resize or hide the chord box.
 
-## How he decides
+## Accuracy
 
-The same notes can be played in several places, and in a big chord the high strings hide in the overtones of the low ones. So he does not compare lists of notes. He asks which hand position explains best what he hears, starting from the one the game wants. That position is what you see, and the chord passes when the wanted notes are part of it.
+Tested on recordings of a guitarist who wasn't in the training data, at the default 20 ms setting:
 
-On a guitarist he never learned from:
-
-| Right strums that pass | Every note must be heard | This way |
+| | Correct chords accepted within 0.2 s | Wrong chords accepted |
 |---|---|---|
-| Real chords, 2 to 4 notes | 89% | 99% |
-| Chords built from single strings, 5 to 6 notes | 73% | 93% |
+| 1,154 real strums | 99.7% | 1.9% |
+| 921 strums of 5 and 6 strings, put together from single-string recordings | 96.7% | 2.5% |
 
-The price: he also lets 1 to 3 of 100 wrong chords through (one string a fret or two off, or another chord), where the strict way lets almost none through.
+Most of the wrong ones it lets through are a single string that's one or two frets off. About 1 in 20 of those get accepted.
 
-## Good to know
+These numbers come from recordings, not from people playing the game.
 
-- This is an early version. Replayed on a recording of a first real song, he agreed with 11 of the 27 chords that the game accepted, so letting him judge is still an experiment.
-- So far it was only tried in standard tuning. Other tunings are built in but untested, and bass is not supported.
-- Nothing is sent anywhere. He only saves your playing if you switch on *record my playing for testing*.
+## Known issues
 
-## Build it yourself
+- Palm-muted chords haven't been tested.
+- No bass support.
+- This is an early version and hasn't been tried on many setups. If something goes wrong, open an issue and tell me your guitar, your interface and the chord.
 
-With git and Visual Studio 2022 or newer (C++ for x64 and x86), run `.\build.ps1`. It downloads Little guy and RSMods by itself. `mod` is the part inside the game, `setup` is the setup and the listener beside the game, `tests` are the tests.
+## Building
 
-## Thanks
+You need git and Visual Studio 2022 or newer with C++ for x64 and x86. Run `.\build.ps1`. It downloads Little guy and RSMods for you.
 
-RSMods, RS ASIO, RocksmithAudioBridge, JIT-MPE, GuitarSet and Guitar-TECHS: see [THIRD_PARTY.md](THIRD_PARTY.md). The code in this repository is under the [MIT licence](LICENSE).
+## Credits
+
+Uses RSMods, RS ASIO, RocksmithAudioBridge, JIT-MPE, GuitarSet and Guitar-TECHS. Details are in [THIRD_PARTY.md](THIRD_PARTY.md). MIT license.
+
+Fan project, not affiliated with Ubisoft.

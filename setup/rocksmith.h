@@ -1,5 +1,6 @@
 // Putting Little guy into Rocksmith 2014 and taking him out again, so that the game folder ends up exactly as it was.
 // In the game folder: xinput1_3.dll (RSMods with our mod in it) and LittleGuy\ (this program, and in before\ whatever was there first).
+// Next to RSMods.exe, if the player has it: mods.manifest.json, the list RSMods makes its settings window from, with Little guy in it.
 #pragma once
 #include <windows.h>
 #include <tlhelp32.h>
@@ -52,6 +53,7 @@ inline bool running(const fs::path& game) {
     }
     CloseHandle(h); return yes;
 }
+// True for our DLL and for our settings list.
 inline bool ours(const fs::path& dll) { std::ifstream f(dll, std::ios::binary); const std::string t{std::istreambuf_iterator<char>(f), {}}; return t.find("LittleGuyEnabled") != std::string::npos; }
 inline bool installed(const fs::path& game) { return isGame(game) && ours(game / L"xinput1_3.dll"); }
 inline bool hasAsio(const fs::path& game) { std::error_code e; return fs::exists(game / L"RS_ASIO.dll", e); }
@@ -62,9 +64,9 @@ inline const wchar_t* const kWritten[] = {L"RSMods.ini", L"RSMods_debug.txt", L"
 
 // Both return "" or what went wrong, in plain words.
 inline std::wstring putIn(const fs::path& game) {
-    if (!isGame(game)) return L"This is not the Rocksmith 2014 folder.";
+    if (!isGame(game)) return L"That isn't the Rocksmith 2014 folder.";
     if (running(game)) return L"Close Rocksmith first.";
-    const HRSRC r = FindResourceW(nullptr, MAKEINTRESOURCEW(2), RT_RCDATA); if (!r) return L"This setup is not complete. Download it again.";
+    const HRSRC r = FindResourceW(nullptr, MAKEINTRESOURCEW(2), RT_RCDATA); if (!r) return L"The setup file is damaged. Download it again.";
     try {
         const fs::path dll = game / L"xinput1_3.dll", home = game / L"LittleGuy", before = home / L"before", fresh = home / L"new.dll";
         fs::create_directories(before);
@@ -74,17 +76,22 @@ inline std::wstring putIn(const fs::path& game) {
             std::wofstream list(before / L"was-there.txt");
             for (const wchar_t* n : kWritten) if (fs::exists(game / n)) list << n << L"\n";
             if (fs::exists(game / L"RSMods.ini")) fs::copy_file(game / L"RSMods.ini", before / L"RSMods.ini", fs::copy_options::overwrite_existing);
-            if (!list) return L"I could not write into the game folder.";
+            if (!list) return L"Couldn't write to the game folder.";
+        }
+        if (const fs::path window = game / L"RSMods", list = window / L"mods.manifest.json", kept = before / L"mods.manifest.json"; fs::exists(window / L"RSMods.exe")) { // his settings in the RSMods window
+            const HRSRC m = FindResourceW(nullptr, MAKEINTRESOURCEW(3), RT_RCDATA); if (!m) return L"The setup file is damaged. Download it again.";
+            if (!ours(list)) { fs::remove(kept); if (fs::exists(list)) fs::copy_file(list, kept); }
+            std::ofstream f(list, std::ios::binary); f.write(static_cast<const char*>(LockResource(LoadResource(nullptr, m))), SizeofResource(nullptr, m)); f.close(); if (!f) return L"Couldn't write to the RSMods folder. Is RSMods still open?";
         }
         const fs::path me = self(), there = home / L"LittleGuy.exe"; std::error_code e;
         if (!fs::equivalent(me, there, e)) fs::copy_file(me, there, fs::copy_options::overwrite_existing);
-        { std::ofstream f(fresh, std::ios::binary); f.write(static_cast<const char*>(LockResource(LoadResource(nullptr, r))), SizeofResource(nullptr, r)); f.close(); if (!f) return L"I could not write into the game folder."; }
-        if (!MoveFileExW(fresh.c_str(), dll.c_str(), MOVEFILE_REPLACE_EXISTING)) return L"I could not replace xinput1_3.dll. Is Rocksmith still open?";
+        { std::ofstream f(fresh, std::ios::binary); f.write(static_cast<const char*>(LockResource(LoadResource(nullptr, r))), SizeofResource(nullptr, r)); f.close(); if (!f) return L"Couldn't write to the game folder."; }
+        if (!MoveFileExW(fresh.c_str(), dll.c_str(), MOVEFILE_REPLACE_EXISTING)) return L"Couldn't replace xinput1_3.dll. Is Rocksmith still open?";
         return L"";
-    } catch (const fs::filesystem_error& e) { return e.code().value() == ERROR_ACCESS_DENIED ? L"Windows did not let me write there. Right-click the setup and choose Run as administrator." : L"Something in the game folder is in use. Close Rocksmith and try again."; }
+    } catch (const fs::filesystem_error& e) { return e.code().value() == ERROR_ACCESS_DENIED ? L"Access denied. Right-click the setup and choose Run as administrator." : L"Something in the game folder is in use. Close Rocksmith and try again."; }
 }
 inline std::wstring takeOut(const fs::path& game) {
-    if (!isGame(game)) return L"This is not the Rocksmith 2014 folder.";
+    if (!isGame(game)) return L"That isn't the Rocksmith 2014 folder.";
     if (running(game)) return L"Close Rocksmith first.";
     try {
         const fs::path dll = game / L"xinput1_3.dll", home = game / L"LittleGuy", before = home / L"before";
@@ -96,8 +103,9 @@ inline std::wstring takeOut(const fs::path& game) {
             }
             if (fs::exists(before / L"RSMods.ini")) fs::copy_file(before / L"RSMods.ini", game / L"RSMods.ini", fs::copy_options::overwrite_existing);
         }
-        for (const wchar_t* n : {L"before\\xinput1_3.dll", L"before\\was-there.txt", L"before\\RSMods.ini", L"before", L"new.dll", L"matches.csv", L"heard.wav", L"heard_start.txt"}) { std::error_code e; fs::remove(home / n, e); }
-        std::error_code e; if (fs::equivalent(self(), home / L"LittleGuy.exe", e)) return L"He is out. Close me and delete the LittleGuy folder in the game folder.";
+        if (const fs::path list = game / L"RSMods" / L"mods.manifest.json", kept = before / L"mods.manifest.json"; ours(list)) { if (fs::exists(kept)) fs::copy_file(kept, list, fs::copy_options::overwrite_existing); else fs::remove(list); }
+        for (const wchar_t* n : {L"before\\xinput1_3.dll", L"before\\mods.manifest.json", L"before\\was-there.txt", L"before\\RSMods.ini", L"before", L"new.dll", L"matches.csv", L"tuning.txt", L"heard.wav", L"heard_start.txt"}) { std::error_code e; fs::remove(home / n, e); }
+        std::error_code e; if (fs::equivalent(self(), home / L"LittleGuy.exe", e)) return L"Uninstalled. Close this window and delete the LittleGuy folder in the game folder.";
         fs::remove(home / L"LittleGuy.exe"); fs::remove(home, e); // the folder stays if something else is in it
         return L"";
     } catch (const fs::filesystem_error&) { return L"Something in the game folder is in use. Close Rocksmith and try again."; }
