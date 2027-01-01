@@ -11,6 +11,7 @@
 #include "SongTuning.hpp"
 #include "box.h"
 #include "chords.h"
+#include "fingers.h"
 #include "hand.h"
 #include "shared.h"
 #include "song.h"
@@ -697,6 +698,10 @@ namespace {
 		}
 		static hand::Position shown;
 		static DWORD shownAt = 0;
+		static std::vector<int> last; // what rang at the last look, and since when
+		static DWORD changedAt = 0;
+		static bool silent = true;
+		if (ringing.empty() || view.asking) { last.clear(); silent = true; }
 		if (view.asking) {
 			// A new question starts with an empty box. A string that was right stays right until the next one.
 			static unsigned number = 0;
@@ -745,9 +750,22 @@ namespace {
 		else {
 			if (!ringing.empty()) {
 				hand::Position song;
-				const bool known = SongHand(SongTime(), song, &ringing);
-				shown = hand::Position();
-				if (place::on(ringing, tuning, known ? &song : nullptr, shown)) shownAt = now;
+				if (ringing != last) { last = ringing; changedAt = now; }
+				if (SongHand(SongTime(), song, &ringing)) { // the song knows where the hand is
+					silent = true;
+					shown = hand::Position();
+					if (place::on(ringing, tuning, &song, shown)) shownAt = now;
+				}
+				else if (now - changedAt >= 50) { // it doesn't: the most likely place, once a strum has settled
+					static fingers::Hand likely;
+					fingers::Frets open;
+					std::copy(tuning.open, tuning.open + 6, open.begin());
+					const fingers::Shape s = likely.next(ringing, GetTickCount64() / 1000.0, !silent, open);
+					silent = false;
+					shown = hand::Position();
+					if (s.found) { std::copy(s.fret.begin(), s.fret.end(), shown.fret); shownAt = now; }
+					else if (place::on(ringing, tuning, nullptr, shown)) shownAt = now;
+				}
 			}
 			else if (!shownAt || now - shownAt > 1500) {
 				const DWORD moved = g_movedAt.load();
